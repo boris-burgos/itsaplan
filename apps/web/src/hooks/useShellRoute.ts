@@ -36,6 +36,10 @@ const numericSegment = (value: string | undefined) =>
 // section and issue live in deeper segments than this layout, so they are read
 // from the pathname rather than useParams. An issue is routed under its team
 // (/acme/ops/issue/MKT-42), so its project comes from the identifier.
+//
+// A legacy path has no workspace (/ops/issue/MKT-42, /ops/MKT), which puts the reserved slug
+// `issue` or a project key in the place of the team. It names no project until WorkspaceRoute
+// has sent it on.
 export function useShellRoute(): ShellRoute {
   const params = useParams<{ teamRef?: string; projectKey?: string; identifier?: string }>();
   const pathname = usePathname();
@@ -45,7 +49,8 @@ export function useShellRoute(): ShellRoute {
     ? parseIssueIdentifier(decodeURIComponent(params.identifier))
     : null;
   const key = issue?.key ?? (params.projectKey ? decodeURIComponent(params.projectKey) : null);
-  const projectKey = teamRef && key ? projectRefOf(teamRef, key) : null;
+  const legacy = teamRef === 'issue' || /^[A-Z]/.test(teamRef ?? '');
+  const projectKey = teamRef && key && !legacy ? projectRefOf(teamRef, key) : null;
 
   // [team, key, sub?, id?, tab?], or nothing (the home page), or ['-', sub, id?], after the
   // workspace.
